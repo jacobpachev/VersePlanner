@@ -21,3 +21,6 @@ The first launch needs internet access to load the Church's Book of Mormon langu
 
 Video-only editions (including American Sign Language) appear as unavailable because they do not provide text for word counting. Partial text editions are accepted when the requested passage exists. The Church page layout can change, so verify the parser against live pages when Gospel Library Online changes.
 
+## AI Usage Disclaimer
+
+This repository was fully developed by Codex under guidance from me. 
