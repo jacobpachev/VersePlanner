@@ -4,7 +4,7 @@ An Android app that assigns consecutive Book of Mormon verses to readers based o
 
 ## Build and run locally
 
-1. Install Android Studio with Android SDK Platform 36 and JDK 17.
+1. Install Android Studio with Android SDK Platform 37 and JDK 17.
 2. Open this folder in Android Studio and allow Gradle sync to finish.
 3. Run the `app` configuration on an emulator or connect an Android phone with USB debugging enabled and select it as the target.
 4. Run local unit tests with `./gradlew test`. For a connected phone, run `./gradlew connectedAndroidTest` to exercise Android ICU word segmentation.
