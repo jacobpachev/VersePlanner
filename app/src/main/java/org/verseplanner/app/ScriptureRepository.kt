@@ -7,7 +7,7 @@ import java.io.File
 
 class ScriptureRepository(
     private val cacheDirectory: File,
-    private val fetchHtml: (String) -> String = ::downloadHtml,
+    private val fetchHtml: (String) -> String = { url -> downloadHtml(url) },
 ) {
     init {
         cacheDirectory.mkdirs()
@@ -18,7 +18,7 @@ class ScriptureRepository(
         val fresh = runCatching {
             fetchHtml(LANGUAGE_CATALOG_URL).also { storeCache(cacheFile, it) }
         }.getOrNull()
-        val html = fresh ?: cacheFile.takeIf(File::exists)?.readText()
+        val html = fresh ?: if (cacheFile.exists()) cacheFile.readText() else null
         val parsed = html?.let(LanguageCatalogParser::parse).orEmpty()
         if (parsed.isEmpty()) throw ScriptureLoadException(
             "Could not load the Book of Mormon language list. Connect to the internet and try again.",
@@ -70,9 +70,9 @@ class ScriptureRepository(
         val fresh = runCatching {
             fetchHtml(pageUrl).also { storeCache(cacheFile, it) }
         }.getOrNull()
-        val html = fresh ?: cacheFile.takeIf(File::exists)?.readText()
+        val html = fresh ?: if (cacheFile.exists()) cacheFile.readText() else null
             ?: throw ScriptureLoadException("Could not load ${book.name} $chapter. Check your internet connection.")
-        val verses = VerseTextParser.parseChapter(html, book, chapter)
+        val verses = VerseTextParser.parseChapter(html, book, chapter, language.pageLocaleTag)
         if (verses.isEmpty()) {
             throw ScriptureLoadException("${book.name} $chapter is not available in ${language.name}.")
         }
@@ -82,11 +82,13 @@ class ScriptureRepository(
     private fun storeCache(file: File, html: String) {
         file.writeText(html)
         file.setLastModified(System.currentTimeMillis())
-        cacheDirectory.listFiles { candidate -> candidate.isFile && candidate.extension == "html" }
+        cacheDirectory.listFiles { candidate ->
+            candidate.isFile && candidate.extension == "html" && candidate.name != LANGUAGE_CACHE_NAME
+        }
             .orEmpty()
-            .sortedByDescending(File::lastModified)
+            .sortedByDescending { it.lastModified() }
             .drop(MAX_CACHED_PAGES)
-            .forEach(File::delete)
+            .forEach { it.delete() }
     }
 
     companion object {
@@ -94,6 +96,7 @@ class ScriptureRepository(
             "https://www.churchofjesuschrist.org/study/manual/translations-and-downloads/scriptures/book-of-mormon?lang=eng"
         private const val SCRIPTURE_ROOT = "https://www.churchofjesuschrist.org/study/scriptures/bofm"
         private const val MAX_CACHED_PAGES = 25
+        private const val LANGUAGE_CACHE_NAME = "bom-language-catalog.html"
 
         private fun downloadHtml(url: String): String = Jsoup.connect(url)
             .userAgent("VersePlanner/1.0")

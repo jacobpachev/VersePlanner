@@ -14,7 +14,7 @@ object LanguageCatalogParser {
     fun parse(html: String): List<LanguageChoice> {
         val document = Jsoup.parse(html)
         return document.select("table tr").mapNotNull { row ->
-            val name = row.selectFirst("th a[href*=/languages/]")?.text()?.trim()
+            val name = row.selectFirst("th a[href*='/languages/']")?.text()?.trim()
                 ?: return@mapNotNull null
             val title = row.selectFirst("td span.language[lang]") ?: return@mapNotNull null
             val localeTag = title.attr("lang").trim()
@@ -22,8 +22,9 @@ object LanguageCatalogParser {
             LanguageChoice(
                 name = name,
                 websiteCode = code,
-                localeTag = localeTag,
+                localeTag = localeTagFor(name, localeTag),
                 videoOnly = name.contains("sign language", ignoreCase = true),
+                pageLocaleTag = pageLocaleTagFor(name, localeTag),
             )
         }
             .distinctBy { it.websiteCode }
@@ -48,5 +49,19 @@ object LanguageCatalogParser {
             Locale.forLanguageTag(languagePart).getISO3Language().lowercase(Locale.ROOT)
         }.getOrNull()?.takeIf { it.length == 3 && it != "und" }
     }
+
+    private fun localeTagFor(languageName: String, fallback: String): String =
+        when (languageName.lowercase(Locale.ROOT)) {
+            "armenian-western" -> "hyw"
+            "armenian east" -> "hye"
+            "macedonian" -> "mk"
+            else -> fallback
+        }
+
+    private fun pageLocaleTagFor(languageName: String, fallback: String): String =
+        when (languageName.lowercase(Locale.ROOT)) {
+            "macedonian" -> "mk"
+            else -> fallback
+        }
 }
 

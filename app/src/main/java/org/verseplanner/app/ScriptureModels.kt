@@ -80,5 +80,6 @@ data class LanguageChoice(
     val websiteCode: String,
     val localeTag: String,
     val videoOnly: Boolean = false,
+    val pageLocaleTag: String = localeTag,
 )
 

@@ -1,13 +1,22 @@
 package org.verseplanner.app
 
 import org.jsoup.Jsoup
-import org.jsoup.nodes.Element
 import java.text.BreakIterator
 import java.util.Locale
 
 object VerseTextParser {
-    fun parseChapter(html: String, book: BookOfMormonBook, chapter: Int): List<ScriptureVerse> {
+    fun parseChapter(
+        html: String,
+        book: BookOfMormonBook,
+        chapter: Int,
+        expectedLocaleTag: String? = null,
+    ): List<ScriptureVerse> {
         val document = Jsoup.parse(html)
+        val pageLocaleTag = document.selectFirst("html")?.attr("lang").orEmpty()
+        if (expectedLocaleTag != null &&
+            (pageLocaleTag.isBlank() || !sameLanguage(pageLocaleTag, expectedLocaleTag))
+        ) return emptyList()
+
         return document.select("p.verse[id^=p]").mapNotNull { paragraph ->
             val verseNumber = paragraph.id().removePrefix("p").toIntOrNull() ?: return@mapNotNull null
             val cleanParagraph = paragraph.clone()
@@ -20,6 +29,22 @@ object VerseTextParser {
 
     private fun normalizeWhitespace(value: String): String =
         value.replace('\u00a0', ' ').replace(Regex("\\s+"), " ").trim()
+
+    private fun sameLanguage(pageTag: String, expectedTag: String): Boolean {
+        val pageLocale = Locale.forLanguageTag(pageTag)
+        val expectedLocale = Locale.forLanguageTag(expectedTag)
+        val pageLanguage = pageLocale.language.lowercase(Locale.ROOT).let(::normalizeLanguageCode)
+        val expectedLanguage = expectedLocale.language.lowercase(Locale.ROOT).let(::normalizeLanguageCode)
+        if (pageLanguage != expectedLanguage) return false
+        val expectedScript = expectedLocale.script
+        return expectedScript.isBlank() || expectedScript == pageLocale.script
+    }
+
+    private fun normalizeLanguageCode(language: String): String =
+        when (language) {
+            "hye", "hyw" -> "hy"
+            else -> language
+        }
 }
 
 object VerseWordCounter {

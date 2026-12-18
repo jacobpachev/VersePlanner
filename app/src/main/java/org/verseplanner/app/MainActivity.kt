@@ -120,9 +120,13 @@ private fun VersePlannerApp() {
                         )
                         Button(onClick = {
                             val parsed = readerDraft.lines().map(String::trim).filter(String::isNotEmpty).distinct()
+                            val previouslySelected = selectedReaders.toSet()
+                            val selectedCommon = parsed.filter { it in previouslySelected }
+                            val selectedGuests = selectedReaders.filter { it !in commonReaders }
                             commonReaders = parsed
                             readerDraft = parsed.joinToString("\n")
-                            selectedReaders.retainAll(parsed)
+                            selectedReaders.clear()
+                            selectedReaders.addAll(selectedCommon + selectedGuests)
                             readerStore.save(parsed)
                             assignments = emptyList()
                             statusMessage = if (parsed.isEmpty()) "Add at least one reader." else "Reader list saved."
@@ -172,6 +176,10 @@ private fun VersePlannerApp() {
                                 onCheckedChange = { checked ->
                                     if (checked && reader !in selectedReaders) selectedReaders.add(reader)
                                     if (!checked) selectedReaders.remove(reader)
+                                    val orderedCommon = commonReaders.filter { it in selectedReaders }
+                                    val guests = selectedReaders.filter { it !in commonReaders }
+                                    selectedReaders.clear()
+                                    selectedReaders.addAll(orderedCommon + guests)
                                     assignments = emptyList()
                                 },
                             )
@@ -205,6 +213,12 @@ private fun VersePlannerApp() {
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     Text("${index + 1}. $reader", modifier = Modifier.weight(1f))
+                                    if (reader !in commonReaders) {
+                                        OutlinedButton(onClick = {
+                                            selectedReaders.remove(reader)
+                                            assignments = emptyList()
+                                        }) { Text("Remove") }
+                                    }
                                     OutlinedButton(
                                         enabled = index > 0,
                                         onClick = { selectedReaders.swap(index, index - 1); assignments = emptyList() },
