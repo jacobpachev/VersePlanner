@@ -7,7 +7,9 @@ import java.io.File
 
 class ScriptureRepository(
     private val cacheDirectory: File,
-    private val fetchHtml: (String) -> String = { url -> downloadHtml(url) },
+    private val fetchHtml: (String) -> String = { url ->
+        Jsoup.connect(url).userAgent("VersePlanner/1.0").timeout(20_000).get().html()
+    },
 ) {
     init {
         cacheDirectory.mkdirs()
@@ -46,8 +48,21 @@ class ScriptureRepository(
             if (firstChapter && verses.none { it.reference.verse == start.verse }) {
                 throw ScriptureLoadException("${start.label} is not available in ${language.name}.")
             }
-            results += verses.filter { !firstChapter || it.reference.verse >= start.verse }
-                .take(count - results.size)
+            val candidates = verses.filter { !firstChapter || it.reference.verse >= start.verse }
+            for (verse in candidates.take(count - results.size)) {
+                val previous = results.lastOrNull()?.reference
+                val expectedVerse = when {
+                    previous == null -> start.verse
+                    previous.book == verse.reference.book && previous.chapter == verse.reference.chapter -> previous.verse + 1
+                    else -> 1
+                }
+                if (verse.reference.verse != expectedVerse) {
+                    throw ScriptureLoadException(
+                        "A consecutive passage from ${start.label} is not available in ${language.name}.",
+                    )
+                }
+                results += verse
+            }
             firstChapter = false
             if (results.size < count) chapterCursor = current.nextChapter()
         }
@@ -98,11 +113,6 @@ class ScriptureRepository(
         private const val MAX_CACHED_PAGES = 25
         private const val LANGUAGE_CACHE_NAME = "bom-language-catalog.html"
 
-        private fun downloadHtml(url: String): String = Jsoup.connect(url)
-            .userAgent("VersePlanner/1.0")
-            .timeout(20_000)
-            .get()
-            .html()
     }
 }
 

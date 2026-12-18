@@ -2,6 +2,7 @@ package org.verseplanner.app
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
 
@@ -26,11 +27,35 @@ class ScriptureRepositoryTest {
 
             assertEquals(listOf("Alma 32:2", "Alma 32:3", "Alma 33:1"), firstPassage.map { it.reference.label })
             assertEquals(2, requestedUrls.size)
-            assertEquals(true, requestedUrls.all { it.contains("?lang=eng") })
+            assertTrue(requestedUrls.all { it.contains("?lang=eng") })
 
             val offline = ScriptureRepository(cache) { error("Network should be unavailable") }
             val cachedPassage = offline.passage(language, start, 3)
             assertEquals(firstPassage, cachedPassage)
+        } finally {
+            cache.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun rejectsGapsInPartialTextInsteadOfAssigningNonconsecutiveVerses() = runBlocking {
+        val cache = Files.createTempDirectory("verse-planner-gap-test").toFile()
+        try {
+            val repository = ScriptureRepository(cache) { url ->
+                if (url.contains("/alma/32?")) chapterHtml("en", 2 to "two words", 4 to "four words here")
+                else error("Unexpected URL: $url")
+            }
+
+            val error = runCatching {
+                repository.passage(
+                    LanguageChoice("English", "eng", "en"),
+                    ScriptureReference(BookOfMormonBook.fromName("Alma")!!, 32, 2),
+                    2,
+                )
+            }.exceptionOrNull()
+
+            assertTrue(error is ScriptureLoadException)
+            assertTrue(error?.message.orEmpty().contains("consecutive passage"))
         } finally {
             cache.deleteRecursively()
         }
