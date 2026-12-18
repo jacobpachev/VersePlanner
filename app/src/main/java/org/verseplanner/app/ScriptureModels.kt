@@ -47,13 +47,14 @@ data class ScriptureReference(
     }
 
     companion object {
-        private val pattern = Regex("^(.+?)\\s+(\\d+):(\\d+)$")
+        private val pattern = Regex("^(.+?)\\s+(\\d+)(?::(\\d+))?$")
 
         fun parse(input: String): ScriptureReference? {
             val match = pattern.matchEntire(input.trim()) ?: return null
             val book = BookOfMormonBook.fromName(match.groupValues[1]) ?: return null
             val chapter = match.groupValues[2].toIntOrNull()?.takeIf { it > 0 } ?: return null
-            val verse = match.groupValues[3].toIntOrNull()?.takeIf { it > 0 } ?: return null
+            val verse = match.groupValues[3].takeIf(String::isNotEmpty)?.toIntOrNull() ?: 1
+            if (verse <= 0) return null
             if (chapter > book.chapterCount) return null
             return ScriptureReference(book, chapter, verse)
         }

@@ -10,6 +10,7 @@ class ReferenceAndLanguageTest {
     @Test
     fun parsesEnglishBookMormonReferencesAndRejectsInvalidOnes() {
         assertEquals("Alma 32:28", ScriptureReference.parse("  Alma 32:28 ")?.label)
+        assertEquals("Alma 32:1", ScriptureReference.parse("Alma 32")?.label)
         assertEquals("1 Nephi 3:7", ScriptureReference.parse("1 Nephi 3:7")?.label)
         assertNull(ScriptureReference.parse("Genesis 1:1"))
         assertNull(ScriptureReference.parse("Alma 64:1"))
