@@ -5,7 +5,7 @@ import org.junit.Test
 
 class VerseAssignerTest {
     @Test
-    fun shortestGoesToLeastExperiencedAndTiesKeepScriptureOrder() {
+    fun shortestGoesToLeastExperiencedAndAssignmentsDisplayInScriptureOrder() {
         val alma = BookOfMormonBook.fromName("Alma")!!
         val verses = listOf(
             ScriptureVerse(ScriptureReference(alma, 32, 28), "alpha beta"),
@@ -15,8 +15,9 @@ class VerseAssignerTest {
 
         val result = VerseAssigner.assign(listOf("MoMo", "Jakey", "Dad"), verses, "en")
 
-        assertEquals(listOf("Alma 32:29", "Alma 32:28", "Alma 32:30"), result.map { it.countedVerse.verse.reference.label })
-        assertEquals(listOf(1, 2, 2), result.map { it.countedVerse.wordCount })
+        assertEquals(listOf("Alma 32:28", "Alma 32:29", "Alma 32:30"), result.map { it.countedVerse.verse.reference.label })
+        assertEquals(listOf("Jakey", "MoMo", "Dad"), result.map { it.reader })
+        assertEquals(listOf(2, 1, 2), result.map { it.countedVerse.wordCount })
     }
 
     @Test(expected = IllegalArgumentException::class)

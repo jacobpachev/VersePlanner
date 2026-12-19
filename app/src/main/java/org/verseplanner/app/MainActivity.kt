@@ -76,7 +76,9 @@ private fun VersePlannerApp() {
 
     var commonReaders by remember { mutableStateOf(readerStore.load()) }
     var readerDraft by remember { mutableStateOf(commonReaders.joinToString("\n")) }
-    val selectedReaders = remember { mutableStateListOf<String>() }
+    val selectedReaders = remember {
+        mutableStateListOf<String>().apply { addAll(commonReaders) }
+    }
     var guestDraft by remember { mutableStateOf("") }
     var startReference by remember { mutableStateOf("Alma 32:28") }
     var languages by remember {
@@ -137,13 +139,11 @@ private fun VersePlannerApp() {
                         )
                         Button(onClick = {
                             val parsed = readerDraft.lines().map(String::trim).filter(String::isNotEmpty).distinct()
-                            val previouslySelected = selectedReaders.toSet()
-                            val selectedCommon = parsed.filter { it in previouslySelected }
                             val selectedGuests = selectedReaders.filter { it !in commonReaders }
                             commonReaders = parsed
                             readerDraft = parsed.joinToString("\n")
                             selectedReaders.clear()
-                            selectedReaders.addAll(selectedCommon + selectedGuests)
+                            selectedReaders.addAll(parsed + selectedGuests.filter { it !in parsed })
                             readerStore.save(parsed)
                             assignments = emptyList()
                             if (parsed.isEmpty()) {

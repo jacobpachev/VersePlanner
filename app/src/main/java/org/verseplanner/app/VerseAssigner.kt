@@ -17,6 +17,8 @@ object VerseAssigner {
 
         return weakestToStrongestReaders.mapIndexed { index, reader ->
             ReaderAssignment(reader, sortedVerses[index])
+        }.sortedBy { assignment ->
+            verses.indexOfFirst { it.reference == assignment.countedVerse.verse.reference }
         }
     }
 }
