@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -27,6 +28,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -71,6 +73,7 @@ private fun VersePlannerApp() {
     val context = LocalContext.current
     val repository = remember { ScriptureRepository(File(context.cacheDir, "scripture")) }
     val readerStore = remember { ReaderStore(context) }
+    val recentLanguageStore = remember { RecentLanguageStore(context) }
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -93,6 +96,7 @@ private fun VersePlannerApp() {
         )
     }
     var selectedLanguage by remember { mutableStateOf(languages.first()) }
+    var recentLanguageCodes by remember { mutableStateOf(recentLanguageStore.load()) }
     var languageMenuExpanded by remember { mutableStateOf(false) }
     var catalogMessage by remember { mutableStateOf<String?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
@@ -111,6 +115,15 @@ private fun VersePlannerApp() {
             .onFailure { error ->
                 catalogMessage = error.message ?: "Language list unavailable. Showing common languages."
             }
+    }
+
+    val recentLanguages = recentLanguageCodes.mapNotNull { code ->
+        languages.firstOrNull { it.websiteCode == code }
+    }
+    val selectLanguage: (LanguageChoice) -> Unit = { language ->
+        selectedLanguage = language
+        recentLanguageCodes = recentLanguageStore.record(language.websiteCode)
+        assignments = emptyList()
     }
 
     MaterialTheme(
@@ -162,6 +175,21 @@ private fun VersePlannerApp() {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Session", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text("Language")
+                        if (recentLanguages.isNotEmpty()) {
+                            Text("Recently used", style = MaterialTheme.typography.bodySmall)
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                recentLanguages.forEach { language ->
+                                    FilterChip(
+                                        selected = language.websiteCode == selectedLanguage.websiteCode,
+                                        onClick = { selectLanguage(language) },
+                                        label = { Text(language.name, maxLines = 1) },
+                                    )
+                                }
+                            }
+                        }
                         OutlinedButton(onClick = { languageMenuExpanded = true }) {
                             Text(if (selectedLanguage.videoOnly) "${selectedLanguage.name} (video only)" else selectedLanguage.name)
                         }
@@ -174,9 +202,8 @@ private fun VersePlannerApp() {
                                     text = { Text(if (language.videoOnly) "${language.name} (video only)" else language.name) },
                                     enabled = !language.videoOnly,
                                     onClick = {
-                                        selectedLanguage = language
+                                        selectLanguage(language)
                                         languageMenuExpanded = false
-                                        assignments = emptyList()
                                     },
                                 )
                             }
